@@ -1,12 +1,12 @@
 (async function () {
   const $ = s => document.querySelector(s);
   const CITIES = { 'port-arthur': 'Port Arthur', groves: 'Groves' };
-  const asked = new URLSearchParams(location.search).get('city');
-  const city = Object.hasOwn(CITIES, asked) ? asked : 'port-arthur';
-  const KEY = `street-names:${city}`; // each city keeps its own progress
-  document.title = `Name ${CITIES[city]} Streets`;
-  $('#city-name').textContent = CITIES[city];
-  document.querySelectorAll('#cities a').forEach(a => { if (a.dataset.city === city) a.setAttribute('aria-current', 'page'); });
+  const cityInUrl = () => {
+    const asked = new URLSearchParams(location.search).get('city');
+    return Object.hasOwn(CITIES, asked) ? asked : 'port-arthur';
+  };
+  const KEY = () => `street-names:${city}`; // each city keeps its own progress
+  let city, data, index, byClean, bounds;
   const game = $('#game'), field = $('#input-field'), inputEl = $('#input'), menu = $('.menu-overlay');
   const small = () => document.body.clientWidth <= 580;
   // Keep the opening view clear of the input box
@@ -14,17 +14,31 @@
   const fc = features => ({ type: 'FeatureCollection', features });
 
   const store = {
-    load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch { return []; } },
-    save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode: play on without saving */ } },
+    load() { try { const v = JSON.parse(localStorage.getItem(KEY())); return Array.isArray(v) ? v : []; } catch { return []; } },
+    save(v) { try { localStorage.setItem(KEY(), JSON.stringify(v)); } catch { /* private mode: play on without saving */ } },
   };
 
-  const data = await fetch(`data/${city}.json`).then(r => r.json());
-  const index = StreetMatch.buildIndex(data.streets);
-  const byClean = new Map();
-  data.streets.forEach(f => {
-    if (!byClean.has(f.properties.clean)) byClean.set(f.properties.clean, []);
-    byClean.get(f.properties.clean).push(f);
-  });
+  const downloads = {};
+  const download = slug => downloads[slug] ??= fetch(`data/${slug}.json`).then(r => {
+    if (!r.ok) throw new Error(`Could not load ${slug}`);
+    return r.json();
+  }).catch(err => { delete downloads[slug]; throw err; });
+  function useCity(slug, streets) {
+    city = slug; data = streets;
+    index = StreetMatch.buildIndex(data.streets);
+    byClean = new Map();
+    data.streets.forEach(f => {
+      if (!byClean.has(f.properties.clean)) byClean.set(f.properties.clean, []);
+      byClean.get(f.properties.clean).push(f);
+    });
+    const [w, s, e, n] = data.bounds;
+    bounds = [[w, s], [e, n]];
+    document.title = `Name ${CITIES[city]} Streets`;
+    $('#city-name').textContent = CITIES[city];
+    document.querySelectorAll('#cities a').forEach(a => a.dataset.city === city ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  }
+  const first = cityInUrl();
+  useCity(first, await download(first));
 
   let guessed = [], found = [], miles = 0, sortKey = 'found', labels = true, text = '', celebrated = false;
   const percent = () => found.length === data.streets.length ? 100 : Math.min(99.99, Math.round(miles / data.totalLength * 1e4) / 100);
@@ -33,7 +47,6 @@
   const width = (a, b, c, d) => ['interpolate', ['exponential', 1.5], ['zoom'], 5, a, 13, b, 18, c, 22, d];
   const round = { 'line-join': 'round', 'line-cap': 'round' };
   const hoverOnly = ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0];
-  const [w, s, e, n] = data.bounds, bounds = [[w, s], [e, n]];
   const map = new maplibregl.Map({
     container: 'map', bounds, fitBoundsOptions: { padding: room() }, dragRotate: false, maxPitch: 0, minZoom: 9, attributionControl: false,
     style: {
@@ -216,10 +229,39 @@
   click('.small-screen-percent', () => { field.blur(); $('.sidebar-content').scrollTop = 0; $('#sidebar').classList.add('sidebarpopup'); });
   click('.popup-close', () => $('#sidebar').classList.remove('sidebarpopup'));
 
+  // ---------- switching city, without reloading the page ----------
+  let wanted = first;
+  async function switchCity(slug) {
+    if (slug === wanted) return;
+    wanted = slug;
+    let streets;
+    try { streets = await download(slug); } catch { location.reload(); return; }
+    if (wanted !== slug) return; // they already tapped the other tab
+    hover(); popup.remove();
+    rows.forEach(li => li.remove()); rows.clear(); // street ids repeat between cities
+    guessed = []; found = []; miles = 0;
+    useCity(slug, streets);
+    add(store.load());
+    celebrated = percent() >= 100; // confetti is for finishing, not for coming back
+    setText('');
+    $('.sidebar-content').scrollTop = 0;
+    map.getSource('all').setData(fc(data.streets));
+    render();
+    map.fitBounds(bounds, { padding: room(), duration: 900 });
+  }
+  document.querySelectorAll('#cities a').forEach(a => a.addEventListener('click', ev => {
+    if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; // let people open a new tab
+    ev.preventDefault(); a.blur();
+    if (a.dataset.city === wanted) return;
+    history.pushState(null, '', a.href);
+    switchCity(a.dataset.city);
+  }));
+  addEventListener('popstate', () => switchCity(cityInUrl()));
+
   // ---------- score photo ----------
   async function photo() {
     await Promise.all(['700 200px "Overpass Mono"', '800 60px Overpass', '400 40px Overpass'].map(f => document.fonts.load(f))).catch(() => {});
-    const W = 1080, H = 1350, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d');
+    const [w, s, e, n] = data.bounds, W = 1080, H = 1350, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d');
     g.fillStyle = '#1a1946'; g.fillRect(0, 0, W, H);
     // Map, drawn from the street shapes to fill the middle of the card
     const box = { x: 60, y: 430, w: W - 120, h: 760 }, k = Math.cos((s + n) / 2 * Math.PI / 180);
@@ -268,8 +310,8 @@
   window.visualViewport?.addEventListener('resize', layout);
 
   setText(''); add(store.load()); layout();
-  const start = () => { render(); game.classList.remove('waiting'); $('.lds-ring-wrap').classList.remove('enabled'); };
-  map.loaded() ? start() : map.once('load', start);
+  const start = () => { render(); game.classList.remove('waiting'); $('.lds-ring-wrap').classList.remove('enabled'); Object.keys(CITIES).forEach(c => download(c).catch(() => {})); };
+  if (map.loaded()) start(); else map.once('load', start);
 })().catch(err => {
   console.error(err);
   document.querySelector('.lds-ring-wrap').classList.remove('enabled');
