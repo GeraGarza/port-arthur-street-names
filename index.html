@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@700&family=Overpass:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <noscript><strong>This game needs JavaScript.</strong></noscript>
@@ -24,8 +24,10 @@
   <div id="map"></div>
   <div id="instructions"><span>Type the name of any <span id="city-name">Port Arthur</span> street <span id="below" hidden>in the input below </span>and press "return."</span></div>
   <nav id="cities" aria-label="City"><a href="?city=port-arthur" data-city="port-arthur">Port Arthur</a><a href="?city=groves" data-city="groves">Groves</a></nav>
-  <div id="input-wrap"><div id="input-shake"><div id="input" class="placeholder"></div></div></div>
-  <form class="fake-form" action="./" novalidate><input type="email" id="input-field" aria-label="Enter a street" enterkeyhint="enter" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></form>
+  <form id="input-wrap" action="./" novalidate><div id="input-shake"><div id="input" class="placeholder">
+    <div id="prompt" aria-hidden="true"><span class="cursor"></span><span>Enter a Street</span></div>
+    <input type="text" id="input-field" aria-label="Enter a street" maxlength="60" enterkeyhint="enter" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+  </div></div></form>
   <div class="complete-message" hidden>You Did It!</div>
   <div class="small-screen-percent"><span class="small-screen-percent-number">0%</span><span class="small-screen-complete-message" hidden>– YOU DID IT!</span><br><span class="small-screen-percent-title">mi. of street named</span></div>
   <div id="sidebar">
@@ -63,7 +65,7 @@
 </div></div>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/confetti.browser.js"></script>
-<script src="match.js"></script>
-<script src="game.js"></script>
+<script src="match.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

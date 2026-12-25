@@ -40,7 +40,7 @@
   const first = cityInUrl();
   useCity(first, await download(first));
 
-  let guessed = [], found = [], miles = 0, sortKey = 'found', labels = true, text = '', celebrated = false;
+  let guessed = [], found = [], miles = 0, sortKey = 'found', labels = true, celebrated = false;
   const percent = () => found.length === data.streets.length ? 100 : Math.min(99.99, Math.round(miles / data.totalLength * 1e4) / 100);
 
   // ---------- map ----------
@@ -174,17 +174,12 @@
 
   // ---------- typing ----------
   let shakeTimer;
-  function setText(v) {
-    text = v.toUpperCase();
-    if (field.value.toUpperCase() !== text) field.value = text;
-    inputEl.classList.toggle('placeholder', !text);
-    const cursor = document.createElement('span'); cursor.className = 'cursor';
-    const label = document.createElement('span'); label.textContent = text || 'Enter a Street';
-    inputEl.replaceChildren(...(text ? [label, cursor] : [cursor, label]));
-  }
+  const refresh = () => inputEl.classList.toggle('placeholder', !field.value);
+  function setText(v) { field.value = v; refresh(); }
   const menuOpen = () => menu.classList.contains('shown');
   const ready = () => !game.classList.contains('waiting') && !menuOpen() && percent() < 100;
   function submit() {
+    const text = field.value;
     if (!ready() || !text.trim()) return;
     const hits = StreetMatch.match(index, text);
     $('#input-shake').classList.remove('shaking');
@@ -196,17 +191,20 @@
     }
     add(hits); store.save(guessed); setText(''); render();
   }
+  // Typing anywhere goes to the box: focus it, and the browser delivers the key there
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && menuOpen()) return hideMenu();
     if (ev.target === field || !ready() || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (ev.key === 'Enter') { if (!ev.target.closest?.('a')) submit(); }
-    else if (ev.key === 'Backspace') { ev.preventDefault(); setText(text.slice(0, -1)); }
-    else if (/^[A-Za-z0-9 '/.\-]$/.test(ev.key)) { ev.preventDefault(); if (ev.key !== ' ' || (text && !text.endsWith(' '))) setText(text + ev.key); }
+    else if (ev.key.length === 1 || ev.key === 'Backspace') field.focus({ preventScroll: true });
   });
-  // Phones type into a hidden email field, whose keyboard has no autocorrect; @ and . sit where space is expected
-  field.addEventListener('input', () => setText(field.value.replace(/[@.]/g, ' ')));
-  $('.fake-form').onsubmit = ev => { ev.preventDefault(); submit(); };
-  $('#input-wrap').onclick = () => field.focus();
+  field.addEventListener('input', refresh);
+  $('#input-wrap').addEventListener('submit', ev => { ev.preventDefault(); submit(); });
+  // First tap on a phone: open the keyboard without the browser scrolling the page. Later taps move the cursor.
+  field.addEventListener('touchend', ev => {
+    if (document.activeElement === field) return;
+    ev.preventDefault(); field.focus({ preventScroll: true });
+  });
 
   // ---------- menus ----------
   const click = (sel, fn) => $(sel).addEventListener('click', ev => { ev.preventDefault(); fn(ev); });
@@ -303,11 +301,12 @@
     $('#below').hidden = !s;
     $('#map').style.transform = s && shift ? `translate3d(0,${shift}px,0)` : '';
     $('#instructions > span').style.cssText = `display:inline-block;transition:transform .25s cubic-bezier(.5,1,.5,1);transform:translate3d(0,${shift}px,0)`;
-    $('#input-wrap').style.transform = s ? `translate3d(0,${vis - 88}px,0)` : '';
+    $('#input-wrap').style.transform = s ? `translate3d(0,${(window.visualViewport?.offsetTop ?? 0) + vis - 88}px,0)` : '';
     game.style.setProperty('--geo-top', 94 - shift + 'px');
   }
   addEventListener('resize', layout);
   window.visualViewport?.addEventListener('resize', layout);
+  window.visualViewport?.addEventListener('scroll', layout);
 
   setText(''); add(store.load()); layout();
   const start = () => { render(); game.classList.remove('waiting'); $('.lds-ring-wrap').classList.remove('enabled'); Object.keys(CITIES).forEach(c => download(c).catch(() => {})); };

@@ -14,8 +14,6 @@
 #input:after{content:" ";box-sizing:border-box;border:2px solid #999;border-radius:2px;width:calc(100% - 12px);height:calc(100% - 12px);display:block;position:absolute;top:6px;left:6px}
 span.cursor{content:" ";background:#2c3e50;width:3px;height:28px;margin-left:4px;font-size:0;animation:1s linear infinite blink;display:inline-block;transform:translateY(2px)}
 @keyframes blink{0%{opacity:0}32%{opacity:0}35%{opacity:1}50%{opacity:1}75%{opacity:1}78%{opacity:1}to{opacity:0}}
-.fake-form{pointer-events:none;width:1px;height:1px;position:absolute;top:0;left:0;overflow:hidden}
-#input-field{color:#0000;pointer-events:all;background:0 0;border:none;outline:none;width:auto;height:auto;font-size:90px;position:absolute;inset:0 11000px 0 -12000px}
 @media (width<=580px){#input .cursor{transform:translateY(4px)}#input.placeholder .cursor{transform:translateY(6px)}#input-wrap{width:calc(100% - 40px);transition:transform .4s cubic-bezier(.5,1,.5,1),left .4s cubic-bezier(.5,1,.5,1);top:0;bottom:auto;left:20px}#input{width:100%;font-size:21px}#input.placeholder{font-size:17px}}
 .menu-outer:where(.sort-button,.sort-button *),.menu-wrap:where(.sort-button,.sort-button *){width:48px;height:48px;display:block}
 .menu-outer:where(.sort-button,.sort-button *){position:relative}
@@ -139,3 +137,10 @@ body{touch-action:none}
 .complete #sidebar .share-button{background:#0006}
 @media (width<=580px){.share-button{background:#1a1946;top:16px;right:76px}}
 .street-name{text-overflow:ellipsis;max-width:calc(100% - 68px);overflow:hidden}
+/* A real text field sits over the prompt, so the cursor, arrow keys, selection and paste all work */
+#input{padding-top:0!important;height:62px!important}
+#input:after{pointer-events:none}
+#prompt{pointer-events:none;padding-top:10px}
+#input:not(.placeholder) #prompt{visibility:hidden}
+#input-field{box-sizing:border-box;width:100%;height:100%;font:inherit;text-transform:uppercase;text-align:center;color:#2c3e50;caret-color:#2c3e50;cursor:text;pointer-events:all;background:0 0;border:0;border-radius:6px;outline:0;margin:0;padding:4px 14px 0;position:absolute;top:0;left:0;touch-action:manipulation}
+#input.placeholder #input-field{caret-color:#0000}
