@@ -19,7 +19,7 @@
   };
 
   const downloads = {};
-  const download = slug => downloads[slug] ??= fetch(`data/${slug}.json`).then(r => {
+  const download = slug => downloads[slug] ??= fetch(`data/${slug}.json?v=4`).then(r => {
     if (!r.ok) throw new Error(`Could not load ${slug}`);
     return r.json();
   }).catch(err => { delete downloads[slug]; throw err; });
