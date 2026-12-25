@@ -14,7 +14,8 @@ CITIES = {"port-arthur": "Port Arthur", "groves": "Groves"}
 q_streets = lambda name: f'''[out:json][timeout:120];
 area["name"="{name}"]["boundary"="administrative"]["admin_level"="8"]["wikipedia"~"Texas"]->.a;
 rel["name"="{name}"]["boundary"="administrative"]["admin_level"="8"]["wikipedia"~"Texas"];out geom;
-way["highway"]["name"](area.a);out tags geom;'''
+way["highway"]["name"](area.a);out tags geom;
+way["highway"~"^(motorway|trunk|primary|secondary)$"]["ref"][!"name"](area.a);out tags geom;'''
 Q_CONTEXT = f'''[out:json][timeout:120];
 (way["natural"="water"]({b});rel["natural"="water"]({b});
 way["leisure"~"^(park|golf_course|nature_reserve)$"]({b});rel["leisure"~"^(park|golf_course|nature_reserve)$"]({b});
@@ -85,19 +86,37 @@ def names(raw):
 OUT.mkdir(exist_ok=True)
 dump = lambda n, o: (OUT / n).write_text(json.dumps(o, separators=(",", ":")))
 
+# Both cities' streets, so a road just over the line can be seen from the other side
+every_way = {e["id"]: e for raw in raws for e in raw if e["type"] == "way"}.values()
+BORDER = .0004     # about 40 m
+BORDER_MILES = .5  # a road that follows the city limit this far belongs to both cities
+
+def way_name(t):
+    if "name" in t: return t["name"]
+    m = re.search(r"\b(?:TX|US|FM|SH) (\d+)\b", t.get("ref", ""))   # highways tagged only by number
+    return f"Highway {m[1]}" if m else None
+
 def build(slug, streets_raw):
     city = area_of(next(e for e in streets_raw if e["type"] == "relation"))
+    near = city.buffer(BORDER)
+    along = defaultdict(float)
+    for e in every_way:
+        if n := way_name(e["tags"]):
+            l = LineString(pts(e["geometry"])); along[names(n)[0]] += miles(l.intersection(near).difference(city))
+    border = {n for n, m in along.items() if m >= BORDER_MILES}
+    print("runs along the city line:", {n: round(along[n], 2) for n in border})
     groups = defaultdict(lambda: dict(lines=[], total=0))
-    for e in streets_raw:
-        if e["type"] != "way" or e["tags"]["highway"] in ("footway", "cycleway", "path", "steps", "proposed", "construction"): continue
+    for e in every_way:
+        if e["type"] != "way" or e["tags"]["highway"] in ("footway", "cycleway", "path", "steps", "proposed", "construction") or not way_name(e["tags"]): continue
         l = LineString(pts(e["geometry"]))
-        disp, clean, directed = names(e["tags"]["name"])
+        disp, clean, directed = names(way_name(e["tags"]))
         g = groups[disp]; g.update(clean=clean, directed=directed); g["total"] += miles(l)
-        c = l.intersection(city)
+        c = l.intersection(near if disp in border else city)
         g["lines"] += [x for x in getattr(c, "geoms", [c]) if x.geom_type == "LineString" and miles(x) > 0.003]
 
     feats = []
     for disp, g in sorted(groups.items()):
+        if not g["lines"]: continue
         m = sum(map(miles, g["lines"]))
         if m < 0.01 or (m < 0.06 and m / g["total"] < 0.3):   # neighbour-city street that only grazes the line
             print("dropped (outside city):", disp, round(m, 3)); continue

@@ -17,3 +17,6 @@ test('nonsense and blanks match nothing', () => { for (const t of ['', '  ', 'lo
 test('Groves spellings', () => {
   for (const [t, w] of [['mckinley', 'MCKINLEY'], ['w parkway', 'PARKWAY'], ['parkway', 'PARKWAY'], ['van buren', 'VANBUREN'], ['little john', 'LITTLEJOHN']]) assert.ok(match(gidx, t).includes(w), `${t} -> ${match(gidx, t)}`);
 });
+test('roads on the shared city line count in both cities', () => {
+  for (const i of [idx, gidx]) for (const [t, w] of [['twin city highway', 'TWINCITY'], ['twin city hwy', 'TWINCITY'], ['highway 73', 'HWY73'], ['73', 'HWY73']]) assert.ok(match(i, t).includes(w), t);
+});
