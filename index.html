@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#1a1946">
+<title>Name Port Arthur &amp; Groves Streets</title>
+<meta name="description" content="What percent of Port Arthur or Groves, Texas's road network can you name from memory?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Name Port Arthur &amp; Groves Streets">
+<meta property="og:description" content="What percent of Port Arthur or Groves, Texas's road network can you name from memory?">
+<meta property="og:image" content="https://geragarza.github.io/port-arthur-street-names/meta.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@700&family=Overpass:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript><strong>This game needs JavaScript.</strong></noscript>
+<div id="app"><div id="game" class="waiting">
+  <div id="map"></div>
+  <div id="instructions"><span>Type the name of any <span id="city-name">Port Arthur</span> street <span id="below" hidden>in the input below </span>and press "return."</span></div>
+  <nav id="cities" aria-label="City"><a href="?city=port-arthur" data-city="port-arthur">Port Arthur</a><a href="?city=groves" data-city="groves">Groves</a></nav>
+  <div id="input-wrap"><div id="input-shake"><div id="input" class="placeholder"></div></div></div>
+  <form class="fake-form" action="./" novalidate><input type="email" id="input-field" aria-label="Enter a street" enterkeyhint="enter" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></form>
+  <div class="complete-message" hidden>You Did It!</div>
+  <div class="small-screen-percent"><span class="small-screen-percent-number">0%</span><span class="small-screen-complete-message" hidden>– YOU DID IT!</span><br><span class="small-screen-percent-title">mi. of street named</span></div>
+  <div id="sidebar">
+    <div class="sidebar-content">
+      <a href="#" class="share-button" aria-label="Save score photo" title="Save score photo"><img src="photo.svg" alt=""></a>
+      <div class="big-number"><div class="number">0%</div><div class="title">of miles of street named</div></div>
+      <ul class="progress"></ul>
+      <h3 id="count"></h3>
+      <div class="menu-wrap sort-button"><div class="menu-outer">
+        <a href="#" class="menu-button" aria-label="Sort"><img src="sort.svg" alt=""></a><div class="menu-block"></div>
+        <ul class="menu-options"><li data-sort="found">Order Found</li><li data-sort="alphabetical">Alphabetical</li><li data-sort="length">Length</li></ul>
+      </div></div>
+      <div class="fakeheight"></div>
+      <ul class="found-streets"></ul>
+    </div>
+    <a href="#" class="popup-close" aria-label="Close"><img src="close.svg" alt=""></a>
+  </div>
+  <div class="floating-btn-wrap more-menu"><div class="floating-btn-outer"><a href="#" class="floating-btn-button" aria-label="Menu"><img src="menu-icon.svg" alt=""></a></div></div>
+  <div class="lds-ring-wrap enabled"><div class="lds-ring"><div></div><div></div><div></div><div></div></div></div>
+  <div class="overlay-container menu-overlay"><div class="overlay-block"></div><div class="overlay-main">
+    <div class="main-menu">
+      <div class="logo-text">Hello!</div>
+      <h3>Game Options</h3>
+      <ul class="menu-options"><li id="toggle-labels">Hide Street Names</li><li id="save-photo">Save Score Photo</li><li id="reset">Reset</li></ul>
+      <div class="divider"></div>
+      <ul class="menu-options"><li id="about">About</li></ul>
+      <a href="#" class="icon-button close" aria-label="Close"></a>
+    </div>
+    <div class="menu-page"><h2>About</h2>
+      <p>How much of Port Arthur and Groves, Texas can you name from memory? Each city saves its own progress in this browser.</p>
+      <p>A Southeast Texas version of <a href="https://carvin.github.io/sf-street-names/" target="_blank" rel="noopener">Name SF Streets</a>, designed and made by Chris Arvin.</p>
+      <p>Street data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+      <a href="#" class="icon-button back" aria-label="Back"></a></div>
+  </div></div>
+</div></div>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/confetti.browser.js"></script>
+<script src="match.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
